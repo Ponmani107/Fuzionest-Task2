@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Policy Assistant — RAG + Two-Agent Answer Verification</title>
+  <link rel="stylesheet" href="/static/style.css?v=3" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">PA</span>
+        <span class="brand-name">Policy Assistant</span>
+      </a>
+      <span class="topbar-tag">Two-Agent RAG</span>
+    </div>
+  </header>
+
+  <main id="top" class="container main-content">
+    <!-- Page Hero / Header -->
+    <section class="page-header" aria-labelledby="page-title">
+      <p class="eyebrow">Enterprise Policy Intelligence</p>
+      <h1 id="page-title">Policy Assistant</h1>
+      <p class="subtitle">RAG + Two-Agent Answer Verification</p>
+      <p class="description">
+        Ask questions about the policy document and receive answers grounded in the document with source verification.
+      </p>
+    </section>
+
+    <!-- Question Input Card -->
+    <section class="card input-card" aria-labelledby="ask-heading">
+      <h2 id="ask-heading" class="sr-only">Ask a policy question</h2>
+      <form id="ask-form" novalidate>
+        <label for="question-input" class="input-label">Policy Question</label>
+        <textarea
+          id="question-input"
+          name="question"
+          rows="3"
+          placeholder="Ask a question about the policy..."
+          aria-describedby="input-hint"
+        ></textarea>
+        <p id="input-hint" class="input-hint">
+          Your question is matched against the top 3 relevant policy chunks and verified by two AI agents.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" id="ask-btn" class="btn btn-primary">Ask Question</button>
+          <button type="button" id="clear-btn" class="btn btn-secondary">Clear</button>
+        </div>
+      </form>
+
+      <!-- Suggested Questions -->
+      <div class="suggested-block">
+        <span class="suggested-label">Suggested questions:</span>
+        <div class="suggested-list">
+          <button
+            type="button"
+            class="chip-btn"
+            data-question="How many days of Privilege Leave and Casual/Sick Leave are employees entitled to per annum?"
+          >
+            How many days of Privilege Leave and Casual/Sick Leave are employees entitled to per annum?
+          </button>
+          <button
+            type="button"
+            class="chip-btn"
+            data-question="What are the rules for Leave Carry forward and Leave Encashment?"
+          >
+            What are the rules for Leave Carry forward and Leave Encashment?
+          </button>
+          <button
+            type="button"
+            class="chip-btn"
+            data-question="What is the company's annual bonus percentage?"
+          >
+            What is the company's annual bonus percentage?
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Validation / Error Banner -->
+      <div id="error-banner" class="alert alert-error hidden" role="alert" aria-live="assertive">
+        <strong id="error-title">Unable to process the question.</strong>
+        <p id="error-message">Please try again.</p>
+      </div>
+    </section>
+
+    <!-- Loading Progress Card -->
+    <section id="loading-section" class="card loading-card hidden" aria-live="polite" aria-busy="true">
+      <div class="loading-header">
+        <span class="spinner" aria-hidden="true"></span>
+        <div>
+          <h2 class="loading-title">Analyzing policy...</h2>
+          <p id="loading-step-text" class="loading-step">Retrieving relevant information...</p>
+        </div>
+      </div>
+      <ol class="progress-steps" aria-label="Processing stages">
+        <li class="progress-item active" data-step="0">Retrieving relevant information...</li>
+        <li class="progress-item" data-step="1">Generating answer...</li>
+        <li class="progress-item" data-step="2">Checking answer...</li>
+        <li class="progress-item" data-step="3">Preparing final response...</li>
+      </ol>
+    </section>
+
+    <!-- Results Dashboard -->
+    <section id="results-section" class="results-dashboard hidden" aria-live="polite">
+      <!-- A. User Question -->
+      <div class="card question-recap-card">
+        <span class="meta-label">USER QUESTION</span>
+        <p id="display-question" class="display-question"></p>
+      </div>
+
+      <!-- B. Final Answer (Most Prominent) -->
+      <article id="final-answer-card" class="card final-answer-card" aria-labelledby="final-answer-heading">
+        <div class="card-header-row">
+          <h2 id="final-answer-heading">Final Answer</h2>
+          <span id="final-status-badge" class="status-badge"></span>
+        </div>
+
+        <div id="not-found-notice" class="notice-warning hidden">
+          <strong>Information not available</strong>
+          <p>The provided policy document does not contain enough information to answer this question.</p>
+        </div>
+
+        <div id="final-answer-body" class="final-answer-body"></div>
+
+        <div class="sources-footer">
+          <span class="meta-label">Sources</span>
+          <div id="final-sources-list" class="source-pills"></div>
+        </div>
+      </article>
+
+      <!-- C. Two-Agent Verification (Agent 1 & Agent 2) -->
+      <div class="agents-grid">
+        <!-- Agent 1: Answerer -->
+        <article class="card agent-card agent-answerer" aria-labelledby="answerer-heading">
+          <div class="card-header-row">
+            <h2 id="answerer-heading">Agent 1 — Answerer</h2>
+            <span class="agent-badge badge-answerer">ANSWERER</span>
+          </div>
+          <p class="agent-role-note">Intermediate draft generated strictly from the retrieved chunks.</p>
+          <div id="answerer-body" class="agent-body"></div>
+          <div class="sources-footer">
+            <span class="meta-label">Sources</span>
+            <div id="answerer-sources-list" class="source-pills"></div>
+          </div>
+        </article>
+
+        <!-- Agent 2: Checker -->
+        <article class="card agent-card agent-checker" aria-labelledby="checker-heading">
+          <div class="card-header-row">
+            <h2 id="checker-heading">Agent 2 — Checker</h2>
+            <span id="checker-status-badge" class="status-badge"></span>
+          </div>
+          <p class="agent-role-note">Verifies every factual statement against the same retrieved policy text.</p>
+          <div id="checker-feedback-wrap" class="checker-feedback hidden">
+            <h3>Checker Feedback</h3>
+            <ul id="checker-feedback-list"></ul>
+          </div>
+          <p id="checker-approved-note" class="checker-clean-note hidden">
+            All factual statements in the answer are supported by the retrieved policy chunks.
+          </p>
+        </article>
+      </div>
+
+      <!-- D. Verification & Revision History -->
+      <section id="revision-section" class="card hidden" aria-labelledby="revision-heading">
+        <h2 id="revision-heading">Verification &amp; Revision History</h2>
+        <p id="revision-first-pass" class="revision-first-pass hidden">
+          Answer approved on the first verification.
+        </p>
+        <div id="revision-list" class="revision-list"></div>
+      </section>
+
+      <!-- E. Retrieved Sources (Top 3 Chunks) -->
+      <section class="card" aria-labelledby="retrieved-heading">
+        <div class="card-header-row">
+          <h2 id="retrieved-heading">Retrieved Sources</h2>
+          <span class="muted-meta">Top 3 relevant chunks from ChromaDB</span>
+        </div>
+        <div id="chunks-grid" class="chunks-grid"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Policy Assistant — RAG + Two-Agent Verification</p>
+    </div>
+  </footer>
+
+  <script src="/static/script.js?v=3"></script>
+</body>
+</html>
