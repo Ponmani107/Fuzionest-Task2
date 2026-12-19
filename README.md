@@ -43,6 +43,7 @@ Final Answer + Sources
 - **Sentence Transformers (`all-MiniLM-L6-v2`)**: Free, fast, local embedding model that converts text into 384-dimensional semantic vectors.
 - **Groq API (`openai/gpt-oss-120b`)**: Free-tier LLM API used by both the Answerer and Checker agents (isolated in `call_llm()` inside `agents.py` so the provider can be changed easily).
 - **pypdf**: Extracts text page-by-page from the PDF while preserving page numbers.
+- **Frontend**: Clean **HTML + CSS + Vanilla JavaScript** dashboard (`templates/index.html`, `static/style.css`, `static/script.js`) for Flask (`POST /ask`), plus a **Streamlit** UI (`app.py`).
 - **Streamlit**: Clean, interactive web UI to ask questions, inspect top 3 retrieved chunks, view the two-agent conversation log, and see final verified answers.
 
 ---
@@ -148,13 +149,14 @@ This extracts all 5 pages, creates overlapping chunks with page metadata, genera
 
 ## 10. Run the Application
 
-Start the Streamlit web interface:
-
+### Option A: Streamlit UI
 ```bash
 streamlit run app.py
 ```
-
 Then open the local URL shown in your terminal (usually `http://localhost:8501`).
+
+### Option B: Flask + HTML/CSS/JS Frontend
+Serve `templates/index.html` and `static/` from your Flask app with a `POST /ask` endpoint that calls `run_policy_assistant(question)` from `agents.py`, then open `http://127.0.0.1:5000`.
 
 ---
 
